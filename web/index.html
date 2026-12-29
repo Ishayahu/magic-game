@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magic Game</title>
+<style>
+body { font: 16px system-ui; max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+article { border: 1px solid #999; padding: 1rem; margin: 1rem 0; border-radius: 6px; }
+article.own { border: 2px solid #2875b5; }
+dt { font-weight: bold; }
+dd { overflow-wrap: anywhere; margin-bottom: .5rem; }
+button { padding: .6rem; margin-right: .5rem; }
+</style>
+<h1>Magic Game</h1>
+<button id="tick">Следующий такт</button>
+<button id="reset">Сброс мира</button>
+<p id="status" role="status"></p>
+<main id="objects"></main>
+<script>
+const objects = document.getElementById('objects');
+const status = document.getElementById('status');
+let busy = false;
+
+function render(state) {
+    const fragment = document.createDocumentFragment();
+    for (const obj of state.objects) {
+        const card = document.createElement('article');
+        const own = obj.id === state.player_id;
+        if (own) card.className = 'own';
+        const title = document.createElement('h2');
+        title.textContent = obj.type + (own ? ' — вы' : '') + ' #' + obj.id;
+        card.append(title);
+        const list = document.createElement('dl');
+        // Свойства не фиксированы: магия может изменять структуру объектов.
+        for (const [key, value] of Object.entries(obj.properties)) {
+            const name = document.createElement('dt');
+            const data = document.createElement('dd');
+            name.textContent = key;
+            data.textContent = JSON.stringify(value);
+            list.append(name, data);
+        }
+        card.append(list);
+        fragment.append(card);
+    }
+    objects.replaceChildren(fragment);
+}
+
+async function request(path, method = 'GET') {
+    // Не допускаем наложения опроса и действий в одном браузере.
+    if (busy) return;
+    busy = true;
+    try {
+        const response = await fetch(path, {method, cache: 'no-store'});
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        render(await response.json());
+        if (method !== 'GET') status.textContent = '';
+    } catch (error) {
+        status.textContent = error.message;
+    } finally {
+        busy = false;
+    }
+}
+
+document.getElementById('tick').onclick = () => request('/tick', 'POST');
+document.getElementById('reset').onclick = () => request('/reset', 'POST');
+request('/state');
+setInterval(() => request('/state'), 1000);
+</script>
+</html>
