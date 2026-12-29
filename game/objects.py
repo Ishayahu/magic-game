@@ -1,9 +1,8 @@
 class GameObject:
     # Обычные объекты обновляются до энергетической сети (приоритеты 1–10).
     # Приоритет не защищён: магия может менять порядок обновления.
-    priority = 100
-
-    def __init__(self, max_energy=0, max_input=0, max_output=0):
+    def __init__(self, max_energy=0, max_input=0, max_output=0, priority=100):
+        self.priority = priority
         self.energy = 0
         self.max_energy = max_energy
         # Лимит на одно подключение, а не на сумму поступлений за такт:
@@ -50,10 +49,8 @@ class Mage(GameObject):
 
 
 class Transformer(GameObject):
-    priority = 9
-
-    def __init__(self, capacity=100):
-        super().__init__(capacity, capacity, capacity)
+    def __init__(self, capacity=100, priority=9):
+        super().__init__(capacity, capacity, capacity, priority=priority)
 
     def update(self):
         self.distribute_energy()
@@ -63,7 +60,8 @@ class Transformer(GameObject):
 
 
 class Generator(Transformer):
-    priority = 10
+    def __init__(self, capacity=100, priority=10):
+        super().__init__(capacity=capacity, priority=priority)
 
     def update(self):
         # Первичный ресурс мира неисчерпаем; генератор отличается
