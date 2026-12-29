@@ -13,6 +13,10 @@ class GameObject:
         # Любой объект может отдавать энергию, в том числе маг.
         self.consumers = []
 
+    def get_id(self):
+        # Инкапсулируем идентификацию: постоянные ID пока не нужны.
+        return id(self)
+
     def connect(self, consumer):
         """Штатное подключение; прямое изменение consumers остаётся возможным."""
         self.consumers.append(consumer)
