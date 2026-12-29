@@ -3,6 +3,10 @@ class World:
         self.objects = []
         self.events = []
 
+    def get_visible_objects(self, player_id):
+        # В прототипе видимость не ограничена; интерфейс не зависит от этого правила.
+        return self.objects
+
     def get_object(self, object_id):
         for obj in self.objects:
             if obj.get_id() == object_id:
