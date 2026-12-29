@@ -3,6 +3,12 @@ class World:
         self.objects = []
         self.events = []
 
+    def get_object(self, object_id):
+        for obj in self.objects:
+            if obj.get_id() == object_id:
+                return obj
+        return None
+
     def process_events(self):
         for event in self.events:
             pass  # Формат событий пока не определён.
