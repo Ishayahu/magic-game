@@ -45,6 +45,39 @@ class GameObject:
         self.distribute_energy()
 
 
+    def end_tick(self, world):
+        """Завершение такта после работы и распределения энергии всех объектов."""
+        pass
+
+
+class MagicalEntity(GameObject):
+    def __init__(self, max_energy=float("inf"), max_input=float("inf"),
+                 max_output=float("inf"), priority=100, maintenance_cost=0):
+        super().__init__(max_energy, max_input, max_output, priority)
+        # Временная стоимость содержания до реализации учёта памяти.
+        self.maintenance_cost = maintenance_cost
+
+    def end_tick(self, world):
+        # Сначала сущность выполняет работу и может получить или передать
+        # энергию. Существование оплачивается только после общего обновления.
+        if self.energy < self.maintenance_cost:
+            self.energy = 0
+            world.remove_object(self)
+        else:
+            self.energy -= self.maintenance_cost
+
+
+class Spell(MagicalEntity):
+    def __init__(self, code, caster, persistent=False, maintenance_cost=0):
+        super().__init__(priority=caster.priority - 1,
+                         maintenance_cost=maintenance_cost)
+        # Авторство не определяет источник питания и может быть изменено.
+        self.code = code
+        self.caster = caster
+        self.persistent = persistent
+        # Исполнение кода и завершение одноразовых заклинаний пока не реализованы.
+
+
 class Mage(GameObject):
     def __init__(self, health=100, max_energy=300, max_input=50, max_output=100):
         super().__init__(max_energy, max_input, max_output)
