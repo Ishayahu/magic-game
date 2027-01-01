@@ -5,6 +5,9 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 
 from fastapi.responses import FileResponse
 
+from pydantic import BaseModel, Field
+from game.executor import execute
+from game.objects import Mage
 from game.scenario import create_world, create_player
 from web.serialization import serialize_object
 
@@ -42,6 +45,21 @@ def get_state(player_id):
 
 @app.get("/state")
 async def state(player_id: PlayerID):
+    return get_state(player_id)
+
+
+class CastRequest(BaseModel):
+    code: str
+    budget: float = Field(ge=0, allow_inf_nan=False)
+
+
+@app.post("/cast")
+async def cast(payload: CastRequest, player_id: PlayerID):
+    # Только локальный доверенный прототип: произвольный Python не изолирован.
+    actor = world.get_object(player_id)
+    if not isinstance(actor, Mage):
+        raise HTTPException(status_code=403, detail="Mage required")
+    execute(payload.code, actor, world, payload.budget)
     return get_state(player_id)
 
 
