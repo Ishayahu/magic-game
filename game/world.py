@@ -2,6 +2,9 @@ class World:
     def __init__(self):
         self.objects = []
         self.events = []
+        # Начальные экспериментальные тарифы мира; баланс пока не настроен.
+        self.memory_energy_cost = 0.001
+        self.instruction_energy_cost = 1
 
     def get_visible_objects(self, player_id):
         # В прототипе видимость не ограничена; интерфейс не зависит от этого правила.
