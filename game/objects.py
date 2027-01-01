@@ -1,5 +1,7 @@
 import sys
 
+from .executor import execute
+
 
 class GameObject:
     # Обычные объекты обновляются до энергетической сети (приоритеты 1–10).
@@ -44,7 +46,7 @@ class GameObject:
             consumer.energy += amount
             self.energy -= amount
 
-    def update(self):
+    def update(self, world):
         self.distribute_energy()
 
 
@@ -93,7 +95,22 @@ class Spell(MagicalEntity):
         self.code = code
         self.caster = caster
         self.persistent = persistent
-        # Исполнение кода и завершение одноразовых заклинаний пока не реализованы.
+        self.executed = False
+
+    def update(self, world):
+        # Заклинание расходует собственный запас, а не энергию автора.
+        # Пока отдельный бюджет не задан, доступны весь запас и max_output.
+        if self.persistent or not self.executed:
+            execute(self.code, self, world, self.energy)
+            self.executed = True
+        super().update(world)
+
+    def end_tick(self, world):
+        super().end_tick(world)
+        # Одноразовое заклинание завершает жизненный цикл после попытки
+        # исполнения; постоянное зависит только от оплаты существования.
+        if not self.persistent and self.executed and self in world.objects:
+            world.remove_object(self)
 
 
 class Mage(GameObject):
@@ -107,7 +124,7 @@ class Transformer(GameObject):
     def __init__(self, capacity=100, priority=9):
         super().__init__(capacity, capacity, capacity, priority=priority)
 
-    def update(self):
+    def update(self, world):
         self.distribute_energy()
         # По умолчанию это временный буфер, а не накопитель.
         # Игрок может изменить поведение и сохранять остаток.
@@ -118,8 +135,8 @@ class Generator(Transformer):
     def __init__(self, capacity=100, priority=10):
         super().__init__(capacity=capacity, priority=priority)
 
-    def update(self):
+    def update(self, world):
         # Первичный ресурс мира неисчерпаем; генератор отличается
         # от трансформатора только восполнением перед распределением.
         self.energy = self.max_energy
-        super().update()
+        super().update(world)
