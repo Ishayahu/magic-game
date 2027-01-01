@@ -41,10 +41,9 @@ def execute(code, actor, world, budget):
 
     def trace(frame, event, arg):
         nonlocal remaining
-        if event == "call":
-            frame.f_trace_opcodes = True
-            frame.f_trace_lines = False
-        elif event == "opcode":
+        # CPython 3.13 требует повторного включения на line-событии.
+        frame.f_trace_opcodes = True
+        if event == "opcode":
             if remaining < cost:
                 raise EnergyExhausted()
             remaining -= cost
