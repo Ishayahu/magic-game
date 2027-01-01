@@ -1,0 +1,40 @@
+name: Prototype smoke
+on: [push, workflow_dispatch]
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements.txt httpx
+      - run: |
+          python - <<'PY'
+          from fastapi.testclient import TestClient
+          from main import app
+          with TestClient(app) as a, TestClient(app) as b:
+              x = a.get('/state').json()
+              y = b.get('/state').json()
+              assert x['player_id'] != y['player_id']
+              def own(s, ident):
+                  return next(o['properties'] for o in s['objects'] if o['id'] == ident)
+              def cast(code, budget=100):
+                  r = a.post('/cast', json={'code':code,'budget':budget})
+                  assert r.status_code == 200, r.text
+                  return r.json()
+              ident = x['player_id']
+              s = cast('actor.health += 10')
+              assert own(s, ident)['health'] == 110
+              assert 200 < own(s, ident)['energy'] < 300
+              assert own(b.get('/state').json(), ident)['health'] == 110
+              print('PASS shared state and energy debit')
+              s = cast('actor.health += 1\nwhile True: pass', 50)
+              assert own(s, ident)['health'] == 111
+              print('PASS bounded loop')
+              assert a.post('/cast',json={'code':'pass','budget':-1}).status_code == 422
+              assert a.post('/tick').status_code == 200
+              assert a.post('/reset').status_code == 403
+              assert 'id="cast"' in a.get('/').text
+              print('PASS validation, tick, reset, HTML')
+          PY
