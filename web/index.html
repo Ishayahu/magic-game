@@ -10,10 +10,16 @@ article.own { border: 2px solid #2875b5; }
 dt { font-weight: bold; }
 dd { overflow-wrap: anywhere; margin-bottom: .5rem; }
 button { padding: .6rem; margin-right: .5rem; }
+textarea { width: 100%; box-sizing: border-box; font: 15px monospace; }
 </style>
 <h1>Magic Game</h1>
 <button id="tick">Следующий такт</button>
 <button id="reset">Сброс мира</button>
+<h2>Заклинание</h2>
+<p>Только доверенный локальный Python-код.</p>
+<textarea id="code" rows="8" aria-label="Код заклинания">actor.health += 1</textarea>
+<label>Бюджет энергии <input id="budget" type="number" min="0" step="any" value="100"></label>
+<button id="cast">Исполнить</button>
 <p id="status" role="status"></p>
 <main id="objects"></main>
 <script>
@@ -45,12 +51,15 @@ function render(state) {
     objects.replaceChildren(fragment);
 }
 
-async function request(path, method = 'GET') {
+async function request(path, method = 'GET', body = undefined) {
     // Не допускаем наложения опроса и действий в одном браузере.
-    if (busy) return;
+    if (busy) {
+        if (method !== 'GET') status.textContent = 'Повторите действие после завершения запроса';
+        return;
+    }
     busy = true;
     try {
-        const response = await fetch(path, {method, cache: 'no-store'});
+        const response = await fetch(path, {method, cache: 'no-store', ...(body === undefined ? {} : {headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})});
         if (!response.ok) throw new Error('HTTP ' + response.status);
         render(await response.json());
         if (method !== 'GET') status.textContent = '';
@@ -63,6 +72,10 @@ async function request(path, method = 'GET') {
 
 document.getElementById('tick').onclick = () => request('/tick', 'POST');
 document.getElementById('reset').onclick = () => request('/reset', 'POST');
+document.getElementById('cast').onclick = () => request('/cast', 'POST', {
+    code: document.getElementById('code').value,
+    budget: Number(document.getElementById('budget').value)
+});
 request('/state');
 setInterval(() => request('/state'), 1000);
 </script>
